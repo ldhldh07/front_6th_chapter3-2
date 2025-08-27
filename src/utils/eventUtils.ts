@@ -1,5 +1,6 @@
 import { Event } from '../types';
 import { getWeekDates, isDateInRange } from './dateUtils';
+import { generateInstances } from './repeatUtils';
 
 function filterEventsByDateRange(events: Event[], start: Date, end: Date): Event[] {
   return events.filter((event) => {
@@ -47,11 +48,30 @@ export function getFilteredEvents(
   const searchedEvents = searchEvents(events, searchTerm);
 
   if (view === 'week') {
-    return filterEventsByDateRangeAtWeek(searchedEvents, currentDate);
+    const weekDates = getWeekDates(currentDate);
+    const rangeStart = weekDates[0];
+    const rangeEnd = weekDates[6];
+    const merged = searchedEvents.flatMap((ev) =>
+      ev.repeat.type === 'none' ? [ev] : generateInstances(ev, rangeStart, rangeEnd)
+    );
+    return filterEventsByDateRange(merged, rangeStart, rangeEnd);
   }
 
   if (view === 'month') {
-    return filterEventsByDateRangeAtMonth(searchedEvents, currentDate);
+    const monthStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+    const monthEnd = new Date(
+      currentDate.getFullYear(),
+      currentDate.getMonth() + 1,
+      0,
+      23,
+      59,
+      59,
+      999
+    );
+    const merged = searchedEvents.flatMap((ev) =>
+      ev.repeat.type === 'none' ? [ev] : generateInstances(ev, monthStart, monthEnd)
+    );
+    return filterEventsByDateRange(merged, monthStart, monthEnd);
   }
 
   return searchedEvents;
