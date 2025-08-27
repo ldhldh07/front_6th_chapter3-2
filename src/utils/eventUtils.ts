@@ -1,6 +1,6 @@
 import { Event } from '../types';
 import { getWeekDates, isDateInRange } from './dateUtils';
-import { generateInstances } from './repeatUtils';
+import { generateInstances, toUtcDateOnly } from './repeatUtils';
 
 function filterEventsByDateRange(events: Event[], start: Date, end: Date): Event[] {
   return events.filter((event) => {
@@ -20,14 +20,23 @@ function searchEvents(events: Event[], term: string) {
   );
 }
 
+function expandWithinRange(events: Event[], start: Date, end: Date): Event[] {
+  return events.flatMap((ev) =>
+    ev.repeat.type === 'none' ? [ev] : generateInstances(ev, start, end)
+  );
+}
+
 function filterEventsByDateRangeAtWeek(events: Event[], currentDate: Date) {
   const weekDates = getWeekDates(currentDate);
-  return filterEventsByDateRange(events, weekDates[0], weekDates[6]);
+  const start = toUtcDateOnly(weekDates[0]);
+  const end = toUtcDateOnly(weekDates[6]);
+  const merged = expandWithinRange(events, start, end);
+  return filterEventsByDateRange(merged, start, end);
 }
 
 function filterEventsByDateRangeAtMonth(events: Event[], currentDate: Date) {
-  const monthStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
-  const monthEnd = new Date(
+  const monthStartLocal = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+  const monthEndLocal = new Date(
     currentDate.getFullYear(),
     currentDate.getMonth() + 1,
     0,
@@ -36,7 +45,10 @@ function filterEventsByDateRangeAtMonth(events: Event[], currentDate: Date) {
     59,
     999
   );
-  return filterEventsByDateRange(events, monthStart, monthEnd);
+  const start = toUtcDateOnly(monthStartLocal);
+  const end = toUtcDateOnly(monthEndLocal);
+  const merged = expandWithinRange(events, start, end);
+  return filterEventsByDateRange(merged, start, end);
 }
 
 export function getFilteredEvents(
@@ -48,30 +60,11 @@ export function getFilteredEvents(
   const searchedEvents = searchEvents(events, searchTerm);
 
   if (view === 'week') {
-    const weekDates = getWeekDates(currentDate);
-    const rangeStart = weekDates[0];
-    const rangeEnd = weekDates[6];
-    const merged = searchedEvents.flatMap((ev) =>
-      ev.repeat.type === 'none' ? [ev] : generateInstances(ev, rangeStart, rangeEnd)
-    );
-    return filterEventsByDateRange(merged, rangeStart, rangeEnd);
+    return filterEventsByDateRangeAtWeek(searchedEvents, currentDate);
   }
 
   if (view === 'month') {
-    const monthStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
-    const monthEnd = new Date(
-      currentDate.getFullYear(),
-      currentDate.getMonth() + 1,
-      0,
-      23,
-      59,
-      59,
-      999
-    );
-    const merged = searchedEvents.flatMap((ev) =>
-      ev.repeat.type === 'none' ? [ev] : generateInstances(ev, monthStart, monthEnd)
-    );
-    return filterEventsByDateRange(merged, monthStart, monthEnd);
+    return filterEventsByDateRangeAtMonth(searchedEvents, currentDate);
   }
 
   return searchedEvents;
