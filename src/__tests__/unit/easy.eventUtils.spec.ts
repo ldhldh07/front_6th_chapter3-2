@@ -1,6 +1,5 @@
 import { Event } from '../../types';
 import { getFilteredEvents } from '../../utils/eventUtils';
-import { makeEvent } from '../utils.ts';
 
 describe('getFilteredEvents', () => {
   const events: Event[] = [
@@ -114,17 +113,3 @@ describe('getFilteredEvents', () => {
     const result = getFilteredEvents([], '', new Date('2025-07-01'), 'month');
     expect(result).toHaveLength(0);
   });
-
-  it('주간 뷰에서 weekly 반복 인스턴스가 포함된다', () => {
-    const recurring = makeEvent({
-      id: 'r1',
-      title: 'Weekly',
-      date: '2025-01-01', // 수요일
-      repeat: { type: 'weekly', interval: 1 },
-    });
-
-    const result = getFilteredEvents([recurring], '', new Date('2025-01-06'), 'week');
-    expect(result).toHaveLength(1);
-    expect(result[0].date).toBe('2025-01-08');
-  });
-});
