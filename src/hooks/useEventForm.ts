@@ -55,20 +55,35 @@ export const useEventForm = (initialEvent?: Event) => {
     setNotificationTime(10);
   };
 
-  const editEvent = (event: Event) => {
-    setEditingEvent(event);
-    setTitle(event.title);
-    setDate(event.date);
-    setStartTime(event.startTime);
-    setEndTime(event.endTime);
-    setDescription(event.description);
-    setLocation(event.location);
-    setCategory(event.category);
-    setIsRepeating(event.repeat.type !== 'none');
-    setRepeatType(event.repeat.type);
-    setRepeatInterval(event.repeat.interval);
-    setRepeatEndDate(event.repeat.endDate || '');
-    setNotificationTime(event.notificationTime);
+  const editEvent = (event: Event, allEvents?: Event[]) => {
+    // 인스턴스 ID인지 확인 (baseId_YYYY-MM-DD 형태)
+    const isInstanceId = event.id.includes('_') && event.id.match(/_\d{4}-\d{2}-\d{2}$/);
+    
+    let originalEvent = event;
+    
+    if (isInstanceId && allEvents) {
+      // 인스턴스의 경우 원본 이벤트를 찾아서 그 정보를 사용
+      const [baseId] = event.id.split('_');
+      const baseEvent = allEvents.find(e => e.id === baseId);
+      
+      if (baseEvent) {
+        originalEvent = { ...baseEvent, date: event.date }; // 날짜는 인스턴스의 날짜 유지
+      }
+    }
+    
+    setEditingEvent(originalEvent);
+    setTitle(originalEvent.title);
+    setDate(originalEvent.date);
+    setStartTime(originalEvent.startTime);
+    setEndTime(originalEvent.endTime);
+    setDescription(originalEvent.description);
+    setLocation(originalEvent.location);
+    setCategory(originalEvent.category);
+    setIsRepeating(originalEvent.repeat.type !== 'none');
+    setRepeatType(originalEvent.repeat.type);
+    setRepeatInterval(originalEvent.repeat.interval);
+    setRepeatEndDate(originalEvent.repeat.endDate || '');
+    setNotificationTime(originalEvent.notificationTime);
   };
 
   return {

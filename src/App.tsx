@@ -134,6 +134,11 @@ function App() {
       return;
     }
 
+    if (isRepeating && repeatEndDate && repeatEndDate < date) {
+      enqueueSnackbar('반복 종료일은 일정 날짜보다 이후여야 합니다.', { variant: 'error' });
+      return;
+    }
+
     const eventData: Event | EventForm = {
       id: editingEvent ? editingEvent.id : undefined,
       title,
@@ -599,7 +604,7 @@ function App() {
                     </Typography>
                   </Stack>
                   <Stack>
-                    <IconButton aria-label="Edit event" onClick={() => editEvent(event)}>
+                    <IconButton aria-label="Edit event" onClick={() => editEvent(event, events)}>
                       <Edit />
                     </IconButton>
                     <IconButton
